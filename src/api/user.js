@@ -9,18 +9,19 @@ export function login(data) {
   });
 }
 
-// 退出登录
-export function logout() {
+// 登出
+export function logout(data) {
   return request({
     url: "/auth/logout",
     method: "post",
+    data,
   });
 }
 
 // 获取用户信息
 export function getUserInfo(params) {
   return request({
-    url: "/auth/info",
+    url: "/auth/userInfo",
     method: "get",
     params,
   });

@@ -1,91 +1,91 @@
-import axios from "axios";
-import {getToken} from "@/utils/webStorage";
+import axios from 'axios'
 
-import qs from "qs";
+import { getToken } from '@/utils/webStorage'
+import qs from 'qs'
 
 const service = axios.create({
-  baseURL: "/api",
-  // 是否携带cookie
-  withCredentials: true,
-  timeout: 60000,
-});
+  baseURL: '/api',
+  withCredentials: false, // 是否携带cookie
+  timeout: 60000 // 超时响应
+})
 
 // 字节流下载flag
-let isBlob = false;
-// axios 请求拦截器
+let isBlob = false
+
+// axios拦截器 - 请求头拦截
 service.interceptors.request.use(
-  (config) => {
-    // 在发送请求之前做些什么
-    // 根据请求头判断是否是字节流
-    isBlob = config.responseType === "blob";
-    // 处理头部信息，添加token
-    config.headers["Authorization"] = getToken();
-    // 请求为表单
-    if (config.contentType === "form") {
-      config.headers["Content-Type"] = "application/x-www-form-urlencoded";
+  config => {
+    // 根据请求头判断是否为字节流
+    isBlob = config.responseType === 'blob'
+
+    // 处理头部信息：添加token
+    config.headers.Authorization = getToken()
+
+    // 请求为表单时
+    if (config.contentType === 'form') {
+      config.headers['Content-Type'] = 'application/x-www-form-urlencoded'
     }
 
-    // get请求包含数据，参数进行序列化处理
-    if (config.method === "get" && config.params) {
-      config.paramsSerializer = (params) => {
-        return qs.stringify(params, {arrayFormat: "repeat"});
-      };
+    // get请求包含数组时,参数进行qs序列化
+    if (config.method === 'get') {
+      config.paramsSerializer = params => {
+        return qs.stringify(params, { arrayFormat: 'repeat' })
+      }
     }
-    // 请求的参数为空时，默认给一个空对象，防止请求报错
-    config.params = config.params || {};
-    config.data = config.data || {};
-    return config;
+
+    // 请求参数为空时默认给个空对象，undefined和null有一些后端会说报错。
+    config.data = config.data || {}
+    config.params = config.params || {}
+    return config
   },
-  (error) => {
-    // 对请求错误做些什么
-    return Promise.reject(error);
+  error => {
+    return Promise.reject(error)
   }
-);
+)
 
+// axios拦截器 - 响应拦截
 service.interceptors.response.use(
-  (response) => {
-    // 对响应数据做点什么
-    // 文件下载场景：如果是字节流下载，直接抛出response字节流，不走code验证
+  response => {
+    // 如果为字节流，直接抛出字节流，不走code验证
     if (isBlob) {
-      return response;
+      return response
     }
-    const res = response.data;
-    // 服务端未返回200
+
+    const res = response.data
+
+    // 后台返回非200处理
     if (res.code !== 200) {
-      ELMessage.error({
-        message: res.msg || "请求失败",
-        type: "error",
-        duration: 3000,
-      });
+      ElMessage({
+        message: res.msg || 'Error',
+        type: 'error',
+        duration: 1 * 1000
+      })
 
       // 401: token失效
       if (res.code === 401) {
-        ELMessage.confirm("登录状态已过期，是否重新登录？", "系统提示", {
-          confirmButtonText: "重新登录",
-          cancelButtonText: "取消",
-          type: "warning",
+        ElMessageBox.confirm('登录失效，请重新登录', '提示', {
+          confirmButtonText: '重新登录',
+          cancelButtonText: '取消',
+          type: 'warning'
         }).then(() => {
-          // 跳转登录页
-          const router = useRouter();
-          router.push("/login");
-        });
+          const router = useRouter()
+          router.push('/login')
+        })
       }
-
-      return Promise.reject(new Error(res.msg || "请求失败"));
+      return Promise.reject(new Error(res.msg || 'Error'))
     } else {
-      return res;
+      return res
     }
   },
-  (error) => {
-    // 超出 2xx 范围的状态码都会触发该函数。比如enginx，dns错误
-    // 对响应错误做点什么
-    ELMessage({
-      message: error.msg || "请求失败",
-      type: "error",
-      duration: 3000,
-    });
-    return Promise.reject(error);
+  error => {
+    // 异常抛出错误并弹个消息
+    ElMessage({
+      message: error,
+      type: 'error',
+      duration: 1 * 1000
+    })
+    return Promise.reject(error)
   }
-);
+)
 
-export default service;
+export default service

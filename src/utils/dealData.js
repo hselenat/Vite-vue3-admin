@@ -53,3 +53,6 @@ export function cleanTree(
   };
   return traverse(tree);
 }
+
+// 为了兼容性，添加flattenTree作为flattenTreeData的别名
+export const flattenTree = flattenTreeData;

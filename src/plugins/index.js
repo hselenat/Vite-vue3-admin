@@ -2,7 +2,7 @@ import {ElIcon} from "element-plus";
 
 import * as ElementPlusIconsVue from "@element-plus/icons-vue";
 
-const components = import.meta.glob("@components/*/index.js", {eager: true});
+const components = import.meta.glob("@/components/*/index.js", {eager: true});
 export default {
   install(app) {
     app.component("ElIcon", ElIcon);
